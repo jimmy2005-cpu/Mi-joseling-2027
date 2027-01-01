@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Para ti en mi 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Cormorant+Garamond:ital,wght@0,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: radial-gradient(circle at 50% 38%, #210d15 0%, #0b0509 62%, #000000 100%);
+      color: #fff;
+      min-height: 100dvh;
+      overflow: hidden;
+      font-family: 'Cormorant Garamond', serif;
+    }
+
+    #bg-particles {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    .audio-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 5;
+      background: rgba(28, 12, 19, 0.72);
+      border: 1px solid rgba(242, 206, 107, 0.45);
+      color: #f7dc84;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.8px;
+      cursor: pointer;
+      backdrop-filter: blur(6px);
+      transition: transform 0.2s ease, background 0.2s ease;
+    }
+
+    .audio-btn:hover {
+      background: rgba(58, 22, 36, 0.85);
+      transform: scale(1.03);
+    }
+
+    .stage {
+      position: relative;
+      z-index: 2;
+      min-height: 100dvh;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 16px 16px 28px;
+    }
+
+    .bouquet-box {
+      width: min(92vw, 440px);
+      height: min(56dvh, 420px);
+      flex-shrink: 0;
+      position: relative;
+    }
+
+    #bouquet-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .dedication-container {
+      text-align: center;
+      width: 94%;
+      max-width: 780px;
+      pointer-events: none;
+      opacity: 0;
+      animation: fadeIn 2.2s ease forwards;
+      animation-delay: 0.4s;
+    }
+
+    .dedication {
+      font-family: 'Alex Brush', cursive;
+      font-weight: 700;
+      font-size: clamp(1.95rem, 4.6vw, 3.25rem);
+      line-height: 1.15;
+      letter-spacing: 0.6px;
+      -webkit-text-stroke: 0.65px rgba(255, 233, 155, 0.55);
+      background: linear-gradient(
+        115deg,
+        #9f6d08 0%,
+        #f2ce6b 22%,
+        #fff5c4 48%,
+        #d8ad33 74%,
+        #8e6006 100%
+      );
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 10px rgba(0, 0, 0, 0.85))
+              drop-shadow(0 0 14px rgba(226, 184, 65, 0.45));
+      animation: shimmer 5.5s linear infinite;
+    }
+
+    .love-line {
+      margin-top: 4px;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(1.2rem, 2.7vw, 1.85rem);
+      letter-spacing: 1.6px;
+      -webkit-text-stroke: 0.35px rgba(255, 240, 180, 0.4);
+      background: linear-gradient(
+        115deg,
+        #b58214 0%,
+        #f7dc84 45%,
+        #fff3bd 60%,
+        #b58214 100%
+      );
+      background-size: 220% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 8px rgba(0, 0, 0, 0.85));
+      animation: shimmer 5.5s linear infinite;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes shimmer {
+      to { background-position: 220% center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Opcional: coloca tu archivo de audio en la misma carpeta y descomenta esta línea
+  <audio id="bg-audio" src="musica.mp3" loop preload="auto"></audio>
+  -->
+
+  <button id="audio-toggle" class="audio-btn" type="button">♪ Activar música</button>
+
+  <canvas id="bg-particles"></canvas>
+
+  <main class="stage">
+    <div class="bouquet-box">
+      <canvas id="bouquet-canvas"></canvas>
+    </div>
+
+    <div class="dedication-container">
+      <p class="dedication">Aún que estemos a distancia, te quiero en mi 2027</p>
+      <p class="love-line">te amo mi joseling</p>
+    </div>
+  </main>
+
+  <script>
+    // --- Música romántica suave (Web Audio API) ---
+    const audioBtn = document.getElementById('audio-toggle');
+    const customAudio = document.getElementById('bg-audio');
+
+    let audioCtx = null;
+    let musicTimer = null;
+    let isPlaying = false;
+
+    const chords = [
+      [261.63, 329.63, 392.00, 493.88], // Cmaj7
+      [220.00, 261.63, 329.63, 392.00], // Am7
+      [174.61, 220.00, 261.63, 349.23], // Fmaj7
+      [196.00, 246.94, 293.66, 392.00]  // G6
+    ];
+    let stepIndex = 0;
+
+    function playSoftNote(freq, duration, volume = 0.045, type = 'sine') {
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(volume, now + 0.35);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      osc.start(now);
+      osc.stop(now + duration + 0.05);
+    }
+
+    function startRomanticSynth() {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      const triggerBar = () => {
+        const chord = chords[stepIndex % chords.length];
+        // Colchón suave
+        chord.slice(0, 3).forEach((f) => playSoftNote(f * 0.5, 4.4, 0.022, 'sine'));
+        // Arpegio delicado tipo piano
+        chord.forEach((f, idx) => {
+          setTimeout(() => {
+            if (isPlaying) playSoftNote(f, 2.8, 0.032, 'triangle');
+          }, idx * 520);
+        });
+        stepIndex++;
+      };
+
+      triggerBar();
+      musicTimer = setInterval(triggerBar, 3200);
+    }
+
+    function stopRomanticSynth() {
+      clearInterval(musicTimer);
+      musicTimer = null;
+    }
+
+    audioBtn.addEventListener('click', () => {
+      if (customAudio) {
+        if (!isPlaying) {
+          customAudio.volume = 0.65;
+          customAudio.play().catch(() => {});
+          isPlaying = true;
+          audioBtn.textContent = '♫ Pausar música';
+        } else {
+          customAudio.pause();
+          isPlaying = false;
+          audioBtn.textContent = '♪ Activar música';
+        }
+        return;
+      }
+
+      if (!isPlaying) {
+        isPlaying = true;
+        startRomanticSynth();
+        audioBtn.textContent = '♫ Pausar música';
+      } else {
+        isPlaying = false;
+        stopRomanticSynth();
+        audioBtn.textContent = '♪ Activar música';
+      }
+    });
+
+    // --- Escena visual ---
+    const bgCanvas = document.getElementById('bg-particles');
+    const bgCtx = bgCanvas.getContext('2d');
+
+    const bqCanvas = document.getElementById('bouquet-canvas');
+    const bqCtx = bqCanvas.getContext('2d');
+
+    let w, h, bqW, bqH, dpr;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = window.innerWidth;
+      h = window.innerHeight;
+
+      bgCanvas.width = w * dpr;
+      bgCanvas.height = h * dpr;
+      bgCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const rect = bqCanvas.getBoundingClientRect();
+      bqW = Math.max(200, rect.width);
+      bqH = Math.max(220, rect.height);
+      bqCanvas.width = bqW * dpr;
+      bqCanvas.height = bqH * dpr;
+      bqCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const stars = Array.from({ length: 85 }, () => ({
+      x: Math.random(),
+      y: Math.random(),
+      r: Math.random() * 1.4 + 0.35,
+      phase: Math.random() * Math.PI * 2,
+      speed: Math.random() * 0.02 + 0.007
+    }));
+
+    const drifting = Array.from({ length: 34 }, (_, i) => ({
+      x: Math.random() * w,
+      y: Math.random() * h,
+      vx: 0.35 + Math.random() * 0.85,
+      vy: -0.2 + Math.random() * 0.5,
+      size: 4 + Math.random() * 5,
+      rot: Math.random() * Math.PI * 2,
+      vrot: (Math.random() - 0.5) * 0.028,
+      alpha: 0.25 + Math.random() * 0.5,
+      isWord: i % 7 === 0
+    }));
+
+    function drawTulipLeaf(ctx, x, y, length, width, angle, sway, scale) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle + sway * 0.04);
+
+      const grad = ctx.createLinearGradient(0, 0, 0, -length * scale);
+      grad.addColorStop(0, '#183b24');
+      grad.addColorStop(0.55, '#2b663d');
+      grad.addColorStop(1, '#488d59');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.bezierCurveTo(
+        -width * scale, -length * 0.32 * scale,
+        -width * 0.72 * scale, -length * 0.78 * scale,
+        0, -length * scale
+      );
+      ctx.bezierCurveTo(
+        width * 0.72 * scale, -length * 0.78 * scale,
+        width * scale, -length * 0.32 * scale,
+        0, 0
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawTulipHead(ctx, x, y, scale, time, phase, palette) {
+      const breathe = 1 + Math.sin(time * 1.35 + phase) * 0.032;
+      const tilt = Math.sin(time * 0.85 + phase) * 0.05;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(tilt);
+      ctx.scale(scale * breathe, scale * breathe);
+
+      const glow = ctx.createRadialGradient(0, -24, 4, 0, -24, 68);
+      glow.addColorStop(0, palette.glow);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(0, -24, 68, 0, Math.PI * 2);
+      ctx.fill();
+
+      const backGrad = ctx.createLinearGradient(0, -68, 0, 10);
+      backGrad.addColorStop(0, palette.dark);
+      backGrad.addColorStop(1, palette.mid);
+
+      ctx.fillStyle = backGrad;
+      ctx.beginPath();
+      ctx.moveTo(-26, 4);
+      ctx.bezierCurveTo(-40, -34, -24, -68, -6, -74);
+      ctx.bezierCurveTo(6, -58, 12, -24, 0, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(26, 4);
+      ctx.bezierCurveTo(40, -34, 24, -68, 6, -74);
+      ctx.bezierCurveTo(-6, -58, -12, -24, 0, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      const centerGrad = ctx.createLinearGradient(0, -78, 0, 12);
+      centerGrad.addColorStop(0, palette.light);
+      centerGrad.addColorStop(0.55, palette.mid);
+      centerGrad.addColorStop(1, palette.dark);
+
+      ctx.fillStyle = centerGrad;
+      ctx.beginPath();
+      ctx.moveTo(0, 12);
+      ctx.bezierCurveTo(-24, -6, -28, -48, 0, -78);
+      ctx.bezierCurveTo(28, -48, 24, -6, 0, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      const frontLeft = ctx.createLinearGradient(-34, -56, -4, 10);
+      frontLeft.addColorStop(0, palette.light);
+      frontLeft.addColorStop(0.65, palette.mid);
+      frontLeft.addColorStop(1, palette.shadow);
+
+      ctx.fillStyle = frontLeft;
+      ctx.beginPath();
+      ctx.moveTo(-4, 12);
+      ctx.bezierCurveTo(-36, 4, -40, -38, -22, -64);
+      ctx.bezierCurveTo(-8, -46, -2, -16, -4, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      const frontRight = ctx.createLinearGradient(34, -56, 4, 10);
+      frontRight.addColorStop(0, palette.light);
+      frontRight.addColorStop(0.65, palette.mid);
+      frontRight.addColorStop(1, palette.shadow);
+
+      ctx.fillStyle = frontRight;
+      ctx.beginPath();
+      ctx.moveTo(4, 12);
+      ctx.bezierCurveTo(36, 4, 40, -38, 22, -64);
+      ctx.bezierCurveTo(8, -46, 2, -16, 4, 12);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawGoldBow(ctx, x, y, scale, time) {
+      const flutter = Math.sin(time * 2.1) * 0.04;
+
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      const goldGrad = (x0, y0, x1, y1) => {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, '#8d5d06');
+        g.addColorStop(0.25, '#e8be4a');
+        g.addColorStop(0.5, '#fff4be');
+        g.addColorStop(0.75, '#cfa027');
+        g.addColorStop(1, '#7c5004');
+        return g;
+      };
+
+      ctx.save();
+      ctx.rotate(flutter);
+      ctx.fillStyle = goldGrad(-25, 0, 25, 85);
+
+      ctx.beginPath();
+      ctx.moveTo(-7, 6);
+      ctx.bezierCurveTo(-22, 34, -44, 58, -36, 88);
+      ctx.lineTo(-24, 79);
+      ctx.lineTo(-14, 92);
+      ctx.bezierCurveTo(-18, 60, -4, 34, 2, 8);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(7, 6);
+      ctx.bezierCurveTo(22, 34, 44, 58, 36, 88);
+      ctx.lineTo(24, 79);
+      ctx.lineTo(14, 92);
+      ctx.bezierCurveTo(18, 60, 4, 34, -2, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      const drawLoop = (dir) => {
+        ctx.save();
+        ctx.scale(dir, 1);
+        ctx.fillStyle = goldGrad(0, -24, 62, 24);
+        ctx.strokeStyle = 'rgba(255, 248, 205, 0.55)';
+        ctx.lineWidth = 1.2;
+
+        ctx.beginPath();
+        ctx.moveTo(6, -2);
+        ctx.bezierCurveTo(28, -28, 66, -26, 62, 2);
+        ctx.bezierCurveTo(58, 28, 26, 24, 6, 6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      drawLoop(-1);
+      drawLoop(1);
+
+      ctx.fillStyle = goldGrad(-12, -14, 12, 16);
+      ctx.beginPath();
+      ctx.roundRect(-11, -12, 22, 24, 7);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    function drawTulipBouquet(ctx, cx, cy, scale, time) {
+      const sway = Math.sin(time * 0.9) * 4.5;
+
+      const tulips = [
+        { topX: -12, topY: -158, baseX: -6,  baseY: 138, s: 0.95, ph: 0.0, pal: { light: '#ff8da1', mid: '#df294b', dark: '#94122b', shadow: '#63091a', glow: 'rgba(235, 58, 92, 0.25)' } },
+        { topX: -54, topY: -132, baseX: -15, baseY: 138, s: 0.90, ph: 0.8, pal: { light: '#ff758f', mid: '#c91d42', dark: '#800e26', shadow: '#540616', glow: 'rgba(215, 42, 78, 0.22)' } },
+        { topX: 38,  topY: -136, baseX: 14,  baseY: 138, s: 0.90, ph: 1.5, pal: { light: '#ff9ebb', mid: '#e03c68', dark: '#99183c', shadow: '#660c25', glow: 'rgba(235, 76, 115, 0.22)' } },
+        { topX: -86, topY: -96,  baseX: -22, baseY: 138, s: 0.84, ph: 2.2, pal: { light: '#ffc2d1', mid: '#e85d82', dark: '#a3294b', shadow: '#6b142c', glow: 'rgba(240, 110, 145, 0.20)' } },
+        { topX: 76,  topY: -102, baseX: 21,  baseY: 138, s: 0.84, ph: 2.9, pal: { light: '#ffb3c6', mid: '#d93860', dark: '#8f1737', shadow: '#5e0b21', glow: 'rgba(225, 75, 112, 0.20)' } },
+        { topX: -26, topY: -88,  baseX: -9,  baseY: 138, s: 0.86, ph: 1.1, pal: { light: '#ffd6a5', mid: '#f28b66', dark: '#b3462d', shadow: '#752717', glow: 'rgba(245, 155, 110, 0.20)' } },
+        { topX: 22,  topY: -84,  baseX: 9,   baseY: 138, s: 0.86, ph: 3.6, pal: { light: '#ff758f', mid: '#cf1f48', dark: '#7d0d27', shadow: '#4f0516', glow: 'rgba(220, 48, 86, 0.20)' } }
+      ];
+
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scale, scale);
+
+      drawTulipLeaf(ctx, -76, 86, 155, 25, -0.42, sway, 1.0);
+      drawTulipLeaf(ctx, 76,  86, 155, 25,  0.42, sway, 1.0);
+      drawTulipLeaf(ctx, -48, 92, 138, 22, -0.22, sway, 0.95);
+      drawTulipLeaf(ctx, 48,  92, 138, 22,  0.22, sway, 0.95);
+
+      ctx.lineCap = 'round';
+      tulips.forEach((t, idx) => {
+        const tx = t.topX + sway * 0.65;
+        const ty = t.topY;
+        const ctrlX = (tx * 0.72 + t.baseX * 0.28);
+        const ctrlY = (ty + t.baseY) * 0.52;
+
+        const stemGrad = ctx.createLinearGradient(tx, ty, t.baseX, t.baseY);
+        stemGrad.addColorStop(0, '#4f965f');
+        stemGrad.addColorStop(0.65, '#2b663b');
+        stemGrad.addColorStop(1, '#173820');
+
+        ctx.strokeStyle = stemGrad;
+        ctx.lineWidth = idx < 3 ? 7.2 : 6.2;
+        ctx.beginPath();
+        ctx.moveTo(tx, ty + 4);
+        ctx.quadraticCurveTo(ctrlX, ctrlY, t.baseX, t.baseY);
+        ctx.stroke();
+      });
+
+      tulips.forEach((t) => {
+        drawTulipHead(ctx, t.topX + sway * 0.65, t.topY, t.s, time, t.ph, t.pal);
+      });
+
+      drawGoldBow(ctx, 0, 74 + sway * 0.15, 1.08, time);
+
+      ctx.restore();
+    }
+
+    let t = 0;
+    function animate() {
+      t += 0.016;
+
+      bgCtx.clearRect(0, 0, w, h);
+      stars.forEach((s) => {
+        s.phase += s.speed;
+        const a = 0.22 + (Math.sin(s.phase) * 0.5 + 0.5) * 0.62;
+        bgCtx.fillStyle = `rgba(255, 229, 168, ${a})`;
+        bgCtx.beginPath();
+        bgCtx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+        bgCtx.fill();
+      });
+
+      drifting.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy + Math.sin(t * 1.15 + p.rot) * 0.22;
+        p.rot += p.vrot;
+
+        if (p.x > w + 65) p.x = -65;
+        if (p.y > h + 45) p.y = -45;
+        if (p.y < -45) p.y = h + 45;
+
+        bgCtx.save();
+        bgCtx.translate(p.x, p.y);
+        bgCtx.rotate(p.rot);
+
+        if (p.isWord) {
+          bgCtx.font = 'italic 700 17px "Cormorant Garamond", serif';
+          bgCtx.fillStyle = `rgba(247, 220, 132, ${p.alpha * 0.65})`;
+          bgCtx.fillText('joseling', 0, 0);
+        } else {
+          bgCtx.fillStyle = `rgba(226, 52, 86, ${p.alpha})`;
+          bgCtx.beginPath();
+          bgCtx.moveTo(0, -p.size);
+          bgCtx.bezierCurveTo(p.size * 0.85, -p.size * 0.3, p.size * 0.7, p.size * 0.75, 0, p.size);
+          bgCtx.bezierCurveTo(-p.size * 0.7, p.size * 0.75, -p.size * 0.85, -p.size * 0.3, 0, -p.size);
+          bgCtx.fill();
+        }
+
+        bgCtx.restore();
+      });
+
+      bqCtx.clearRect(0, 0, bqW, bqH);
+      const scale = Math.max(0.52, Math.min(bqW / 380, bqH / 410, 1.05));
+      drawTulipBouquet(bqCtx, bqW / 2, bqH * 0.56, scale, t);
+
+      requestAnimationFrame(animate);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
